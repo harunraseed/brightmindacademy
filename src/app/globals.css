@@ -1,0 +1,216 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-sidebar: var(--sidebar);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #f7f8fb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1e1b4b;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --border: #e5e7eb;
+  --input: #e2e8f0;
+  --ring: #6366f1;
+  --brand: #f59e0b;
+  --brand-foreground: #1e1b4b;
+  --sidebar: #ffffff;
+
+  /* Grade colours (used by badges + calendar) */
+  --grade-10: #2563eb;
+  --grade-10-soft: #dbeafe;
+  --grade-11: #059669;
+  --grade-11-soft: #d1fae5;
+  --grade-12: #7c3aed;
+  --grade-12-soft: #ede9fe;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Safe-area padding for the mobile bottom navigation */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ------------------------------------------------------------------ */
+/* FullCalendar theme                                                  */
+/* ------------------------------------------------------------------ */
+.bm-calendar {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: #eef2ff;
+  --fc-now-indicator-color: #ef4444;
+  --fc-event-border-color: transparent;
+  --fc-highlight-color: rgba(99, 102, 241, 0.12);
+  --fc-list-event-hover-bg-color: var(--muted);
+  font-size: 0.8125rem;
+}
+.bm-calendar .fc-theme-standard .fc-scrollgrid {
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.bm-calendar .fc-col-header-cell-cushion {
+  @apply py-2 text-xs font-semibold text-slate-600 uppercase tracking-wide;
+}
+.bm-calendar .fc-timegrid-slot-label-cushion,
+.bm-calendar .fc-daygrid-day-number {
+  @apply text-xs text-slate-500;
+}
+.bm-calendar .fc-timegrid-slot {
+  height: 2.6rem;
+}
+.bm-calendar .fc-event {
+  @apply rounded-md shadow-xs;
+  cursor: pointer;
+  border-left-width: 3px !important;
+  border-left-style: solid !important;
+}
+.bm-calendar .fc-event:hover {
+  filter: brightness(0.97);
+}
+.bm-calendar .fc-event .fc-event-main,
+.bm-calendar .fc-event .fc-event-main-frame {
+  color: inherit;
+}
+.bm-calendar .fc-timegrid-event .fc-event-main {
+  padding: 2px 4px;
+}
+.bm-calendar .fc-daygrid-event {
+  white-space: normal;
+}
+/* Grade colours: 10th = Blue, 11th = Emerald, 12th = Purple (keep in sync with GRADE_STYLES) */
+.bm-calendar .bm-grade-1 {
+  background: #f1f5f9 !important;
+  border-left-color: #64748b !important;
+  color: #0f172a !important;
+}
+.bm-calendar .bm-grade-2 {
+  background: #e0e7ff !important;
+  border-left-color: #6366f1 !important;
+  color: #312e81 !important;
+}
+.bm-calendar .bm-grade-3 {
+  background: #ccfbf1 !important;
+  border-left-color: #14b8a6 !important;
+  color: #134e4a !important;
+}
+.bm-calendar .bm-grade-4 {
+  background: #fce7f3 !important;
+  border-left-color: #ec4899 !important;
+  color: #831843 !important;
+}
+.bm-calendar .bm-grade-5 {
+  background: #ecfccb !important;
+  border-left-color: #84cc16 !important;
+  color: #365314 !important;
+}
+.bm-calendar .bm-grade-6 {
+  background: #ffedd5 !important;
+  border-left-color: #f97316 !important;
+  color: #7c2d12 !important;
+}
+.bm-calendar .bm-grade-7 {
+  background: #cffafe !important;
+  border-left-color: #06b6d4 !important;
+  color: #164e63 !important;
+}
+.bm-calendar .bm-grade-8 {
+  background: #ffe4e6 !important;
+  border-left-color: #f43f5e !important;
+  color: #881337 !important;
+}
+.bm-calendar .bm-grade-9 {
+  background: #fef3c7 !important;
+  border-left-color: #f59e0b !important;
+  color: #78350f !important;
+}
+.bm-calendar .bm-grade-10 {
+  background: #dbeafe !important;
+  border-left-color: #2563eb !important;
+  color: #1e3a8a !important;
+}
+.bm-calendar .bm-grade-11 {
+  background: #d1fae5 !important;
+  border-left-color: #059669 !important;
+  color: #064e3b !important;
+}
+.bm-calendar .bm-grade-12 {
+  background: #ede9fe !important;
+  border-left-color: #7c3aed !important;
+  color: #4c1d95 !important;
+}
+.bm-calendar .bm-status-cancelled {
+  opacity: 0.55;
+}
+.bm-calendar .bm-status-cancelled .bm-event-title {
+  text-decoration: line-through;
+}
+.bm-calendar .bm-status-completed .bm-event-title::before {
+  content: "✓ ";
+}
+.bm-calendar .fc-list-event-dot {
+  display: none;
+}
+.bm-calendar .fc-list-event td {
+  background: transparent !important;
+}
+.bm-calendar .fc .fc-list-sticky .fc-list-day > * {
+  background: var(--muted);
+}
