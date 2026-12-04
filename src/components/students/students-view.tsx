@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import {
+  ChartLine as LineChart,
   Loader2,
   MapPin,
   MoreHorizontal,
@@ -51,7 +53,15 @@ function feeRate(s: StudentWithRelations) {
   return `${formatINR(s.fee_amount)} / ${s.fee_type === "monthly" ? "month" : "class"}`;
 }
 
-export function StudentsView({ students, emailEnabled }: { students: StudentWithRelations[]; emailEnabled: boolean }) {
+export function StudentsView({
+  students,
+  emailEnabled,
+  showFees = true,
+}: {
+  students: StudentWithRelations[];
+  emailEnabled: boolean;
+  showFees?: boolean;
+}) {
   const [tab, setTab] = useState<GradeFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
@@ -179,9 +189,9 @@ export function StudentsView({ students, emailEnabled }: { students: StudentWith
                   <th className="px-3 py-3">Location</th>
                   <th className="px-3 py-3">Subjects</th>
                   <th className="px-3 py-3">Weekly schedule</th>
-                  <th className="px-3 py-3">Fee</th>
+                  {showFees && <th className="px-3 py-3">Fee</th>}
                   <th className="px-3 py-3" title="Conducted / planned classes this month">Classes</th>
-                  <th className="px-3 py-3">This month</th>
+                  {showFees && <th className="px-3 py-3">This month</th>}
                   <th className="px-5 py-3 text-right">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -191,30 +201,32 @@ export function StudentsView({ students, emailEnabled }: { students: StudentWith
                 {filtered.map((s) => (
                   <tr key={s.id} className={cn("align-top transition hover:bg-slate-50/60", s.status !== "active" && "opacity-70")}>
                     <td className="px-5 py-3.5">
-                      <button onClick={() => openEdit(s)} className="flex items-center gap-3 text-left">
+                      <Link href={`/students/${s.id}`} className="flex items-center gap-3 text-left">
                         <StudentAvatar name={s.full_name} grade={s.grade} />
                         <div className="min-w-0">
-                          <p className="font-medium text-slate-900 hover:text-indigo-600">{s.full_name}</p>
+                          <p className="font-medium text-slate-900 hover:text-blue-700">{s.full_name}</p>
                           <div className="mt-1 flex items-center gap-1.5">
                             <GradeBadge grade={s.grade} />
                             <span className="text-xs text-slate-500">{s.board}</span>
                             {s.status !== "active" && <StudentStatusBadge status={s.status} />}
                           </div>
                         </div>
-                      </button>
+                      </Link>
                     </td>
                     <td className="px-3 py-3.5 text-slate-600">{s.city_location || "—"}</td>
                     <td className="max-w-48 px-3 py-3.5 text-slate-600">{s.subjects.join(", ") || "—"}</td>
                     <td className="px-3 py-3.5 text-slate-600">
                       <ScheduleLines student={s} />
                     </td>
-                    <td className="px-3 py-3.5 whitespace-nowrap text-slate-700 tabular-nums">{feeRate(s)}</td>
+                    {showFees && <td className="px-3 py-3.5 whitespace-nowrap text-slate-700 tabular-nums">{feeRate(s)}</td>}
                     <td className="px-3 py-3.5">
                       <ClassCount student={s} />
                     </td>
-                    <td className="px-3 py-3.5">
-                      <FeeStatusBadge status={s.current_fee?.status ?? null} />
-                    </td>
+                    {showFees && (
+                      <td className="px-3 py-3.5">
+                        <FeeStatusBadge status={s.current_fee?.status ?? null} />
+                      </td>
+                    )}
                     <td className="px-5 py-3.5">
                       <div className="flex justify-end">
                         <RowActions student={s} onEdit={openEdit} onDelete={setDeleting} />
@@ -233,14 +245,14 @@ export function StudentsView({ students, emailEnabled }: { students: StudentWith
                 <Card className={cn("flex h-full flex-col gap-3 p-4", s.status !== "active" && "opacity-75")}>
                   <div className="flex items-start gap-3">
                     <StudentAvatar name={s.full_name} grade={s.grade} className="size-10" />
-                    <button onClick={() => openEdit(s)} className="min-w-0 flex-1 text-left">
+                    <Link href={`/students/${s.id}`} className="min-w-0 flex-1 text-left">
                       <p className="truncate font-medium text-slate-900">{s.full_name}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <GradeBadge grade={s.grade} />
                         <span className="text-xs text-slate-500">{s.board}</span>
                         {s.status !== "active" && <StudentStatusBadge status={s.status} />}
                       </div>
-                    </button>
+                    </Link>
                     <RowActions student={s} onEdit={openEdit} onDelete={setDeleting} />
                   </div>
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
@@ -256,10 +268,10 @@ export function StudentsView({ students, emailEnabled }: { students: StudentWith
                     </div>
                   </dl>
                   <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
-                    <span className="text-sm font-medium text-slate-800 tabular-nums">{feeRate(s)}</span>
+                    <span className="text-sm font-medium text-slate-800 tabular-nums">{showFees ? feeRate(s) : s.board}</span>
                     <div className="flex items-center gap-2">
                       <ClassCount student={s} />
-                      <FeeStatusBadge status={s.current_fee?.status ?? null} />
+                      {showFees && <FeeStatusBadge status={s.current_fee?.status ?? null} />}
                     </div>
                   </div>
                 </Card>
@@ -361,6 +373,11 @@ function RowActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href={`/students/${student.id}`}>
+            <LineChart /> Progress and reports
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onEdit(student)}>
           <Pencil /> Edit student
         </DropdownMenuItem>

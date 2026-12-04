@@ -5,7 +5,8 @@ import { z } from "zod";
 import { APP_TIMEZONE } from "@/lib/constants";
 import { isEmailConfigured } from "@/lib/email/mailer";
 import { sendScheduleInvites } from "@/lib/email/invites";
-import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/auth";
+import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin";
 import type { ActionResult, Schedule, Student } from "@/lib/types";
 import { studentFormSchema, type StudentFormInput } from "@/lib/validation";
 import { friendlyError } from "./errors";
@@ -13,13 +14,14 @@ import { friendlyError } from "./errors";
 type StudentWithSchedules = Student & { schedules: Schedule[] };
 
 function revalidateAll() {
-  revalidatePath("/students");
+  revalidatePath("/students", "layout");
+  revalidatePath("/users");
   revalidatePath("/calendar");
   revalidatePath("/dashboard");
   revalidatePath("/fees");
 }
 
-async function loadStudent(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+async function loadStudent(supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"], id: string) {
   const { data } = await supabase.from("students").select("*, schedules(*)").eq("id", id).maybeSingle();
   return (data as StudentWithSchedules | null) ?? null;
 }
@@ -42,7 +44,7 @@ export async function saveStudent(input: StudentFormInput): Promise<ActionResult
     return { ok: false, error: "Two weekly slots have the same day and time." };
   }
 
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const previous = student.id ? await loadStudent(supabase, student.id) : null;
 
   const { data, error } = await supabase.rpc("save_student_with_schedules", {
@@ -95,12 +97,22 @@ export async function saveStudent(input: StudentFormInput): Promise<ActionResult
 
 export async function deleteStudent(studentId: string): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(studentId).success) return { ok: false, error: "Invalid request." };
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const previous = await loadStudent(supabase, studentId);
+  const { data: login } = await supabase.from("profiles").select("id").eq("student_id", studentId).maybeSingle();
 
   const { error } = await supabase.from("students").delete().eq("id", studentId);
   if (error) return { ok: false, error: friendlyError(error, "Could not delete the student.") };
   revalidateAll();
+
+  // Their login has nothing left to show, so remove it too.
+  if (login?.id && isAdminClientConfigured()) {
+    try {
+      await createAdminClient().auth.admin.deleteUser(login.id as string);
+    } catch (e) {
+      console.error("[students] could not remove login:", e);
+    }
+  }
 
   // If invites were sent before, cancel them in the family's calendar.
   if (previous && (previous.invite_parent || previous.invite_student) && isEmailConfigured()) {

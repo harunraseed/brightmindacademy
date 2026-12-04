@@ -78,7 +78,7 @@ function emailHtml(title: string, lines: string[], meetLink?: string | null) {
        <p style="color:#64748b;font-size:13px">Meet link: <a href="${escapeHtml(meetLink)}">${escapeHtml(meetLink)}</a></p>`
     : "";
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#0f172a">
-    <div style="background:#1e1b4b;color:#fff;padding:16px 20px;border-radius:12px 12px 0 0;font-weight:700">${escapeHtml(APP_NAME)}</div>
+    <div style="background:#0b2e6f;color:#fff;padding:16px 20px;border-radius:12px 12px 0 0;font-weight:700">${escapeHtml(APP_NAME)}</div>
     <div style="border:1px solid #e5e7eb;border-top:0;padding:20px;border-radius:0 0 12px 12px">
       <h2 style="margin:0 0 12px;font-size:18px">${escapeHtml(title)}</h2>
       ${lines.map((l) => `<p style="margin:6px 0;line-height:1.5">${escapeHtml(l)}</p>`).join("")}

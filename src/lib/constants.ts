@@ -1,4 +1,14 @@
-import type { Board, FeeStatus, Grade, PaymentMethod, SessionStatus, StudentStatus } from "./types";
+import type {
+  Attendance,
+  Board,
+  FeeStatus,
+  Grade,
+  HomeworkState,
+  PaymentMethod,
+  Role,
+  SessionStatus,
+  StudentStatus,
+} from "./types";
 
 export const APP_NAME = "BrightMind Academy";
 export const APP_TIMEZONE = process.env.NEXT_PUBLIC_APP_TIMEZONE || "Asia/Kolkata";
@@ -103,3 +113,78 @@ export const STUDENT_STATUS_STYLES: Record<StudentStatus, { label: string; badge
   paused: { label: "Paused", badge: "bg-amber-50 text-amber-800 ring-amber-600/20" },
   completed: { label: "Completed", badge: "bg-slate-100 text-slate-600 ring-slate-500/20" },
 };
+
+export const ATTENDANCE_OPTIONS: Attendance[] = ["present", "late", "absent", "excused"];
+
+export const ATTENDANCE_STYLES: Record<Attendance, { label: string; short: string; badge: string; button: string; dot: string }> = {
+  present: {
+    label: "Present",
+    short: "P",
+    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    button: "data-[on=true]:bg-emerald-600 data-[on=true]:text-white data-[on=true]:border-emerald-600",
+    dot: "bg-emerald-500",
+  },
+  late: {
+    label: "Late",
+    short: "L",
+    badge: "bg-amber-50 text-amber-800 ring-amber-600/20",
+    button: "data-[on=true]:bg-amber-500 data-[on=true]:text-white data-[on=true]:border-amber-500",
+    dot: "bg-amber-500",
+  },
+  absent: {
+    label: "Absent",
+    short: "A",
+    badge: "bg-rose-50 text-rose-700 ring-rose-600/20",
+    button: "data-[on=true]:bg-rose-600 data-[on=true]:text-white data-[on=true]:border-rose-600",
+    dot: "bg-rose-500",
+  },
+  excused: {
+    label: "Excused",
+    short: "E",
+    badge: "bg-sky-50 text-sky-700 ring-sky-600/20",
+    button: "data-[on=true]:bg-sky-600 data-[on=true]:text-white data-[on=true]:border-sky-600",
+    dot: "bg-sky-500",
+  },
+};
+
+export const HOMEWORK_STATE_STYLES: Record<HomeworkState, { label: string; badge: string }> = {
+  pending: { label: "To do", badge: "bg-slate-100 text-slate-700 ring-slate-500/20" },
+  overdue: { label: "Overdue", badge: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+  submitted: { label: "Submitted", badge: "bg-sky-50 text-sky-700 ring-sky-600/20" },
+  approved: { label: "Approved", badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
+  needs_revision: { label: "Redo", badge: "bg-amber-50 text-amber-800 ring-amber-600/20" },
+  rejected: { label: "Not approved", badge: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+};
+
+export const ROLE_STYLES: Record<Role, { label: string; badge: string }> = {
+  admin: { label: "Admin", badge: "bg-primary/10 text-primary ring-primary/20" },
+  teacher: { label: "Teacher", badge: "bg-violet-50 text-violet-700 ring-violet-600/20" },
+  student: { label: "Student", badge: "bg-sky-50 text-sky-700 ring-sky-600/20" },
+};
+
+/** Files a teacher can upload as a worksheet or homework attachment. */
+export const MATERIAL_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+];
+export const MATERIAL_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
+export const MATERIAL_MAX_BYTES = 25 * 1024 * 1024;
+export const SUBMISSION_MAX_FILES = 10;
+export const SUBMISSION_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Performance band used on reports. */
+export function performanceBand(percent: number | null): { label: string; tone: "emerald" | "sky" | "amber" | "rose" | "slate" } {
+  if (percent === null || Number.isNaN(percent)) return { label: "No data yet", tone: "slate" };
+  if (percent >= 85) return { label: "Excellent", tone: "emerald" };
+  if (percent >= 70) return { label: "Good", tone: "sky" };
+  if (percent >= 50) return { label: "Average", tone: "amber" };
+  return { label: "Needs attention", tone: "rose" };
+}

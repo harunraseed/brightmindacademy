@@ -1,7 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login"];
+/** Pages for signed-out people. Signed-in people are sent to their home page instead. */
+const GUEST_ONLY = ["/login", "/forgot-password"];
+/** Pages anyone may open, signed in or not. */
+const OPEN_PATHS = ["/auth/confirm", "/account-disabled", "/share"];
+/** The only areas a student account may open (everything else redirects to /student). */
+const STUDENT_ALLOWED = ["/student", "/change-password", "/reset-password", "/auth", "/account-disabled", "/api/reports", "/share"];
+
+const matches = (pathname: string, list: string[]) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -29,9 +36,11 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname, search } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isGuestOnly = matches(pathname, GUEST_ONLY);
+  const isOpen = matches(pathname, OPEN_PATHS);
 
-  if (!user && !isPublic) {
+  if (!user) {
+    if (isGuestOnly || isOpen) return response;
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -39,7 +48,24 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(url, response);
   }
 
-  if (user && isPublic) {
+  // The role in the token is only used to pick the right area quickly.
+  // Pages, server actions and the database all check the real role again.
+  const role = (user.app_metadata as { role?: string } | undefined)?.role;
+  const home = role === "student" ? "/student" : "/dashboard";
+
+  if (isGuestOnly || pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = home;
+    url.search = "";
+    return redirectWithCookies(url, response);
+  }
+  if (role === "student" && !matches(pathname, STUDENT_ALLOWED)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/student";
+    url.search = "";
+    return redirectWithCookies(url, response);
+  }
+  if (role !== "student" && matches(pathname, ["/student"])) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";

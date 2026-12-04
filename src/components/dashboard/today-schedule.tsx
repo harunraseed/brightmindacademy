@@ -109,7 +109,7 @@ function SessionRow({ session: s, now, isNext }: { session: SessionWithStudent; 
           </div>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
             {s.subject ?? s.title}
-            {s.is_extra && " · Extra class"}
+            {s.compensates_session_id ? " · Compensation class" : s.is_extra ? " · Extra class" : ""}
           </p>
         </div>
       </div>

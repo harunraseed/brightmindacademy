@@ -64,6 +64,14 @@ export interface ClassSession {
   status: SessionStatus;
   topic_covered: string | null;
   is_extra: boolean;
+  attendance?: Attendance | null;
+  attendance_note?: string | null;
+  attendance_marked_at?: string | null;
+  /** For cancelled classes: "excluded" = not counted (teacher cancelled), "absent" = counted as absent. */
+  cancellation?: Cancellation | null;
+  cancel_reason?: string | null;
+  /** Set on a compensation class: the cancelled class it makes up for. */
+  compensates_session_id?: string | null;
 }
 
 export interface FeeRecord {
@@ -119,3 +127,134 @@ export type BillableStudent = Pick<Student, "id" | "full_name" | "grade" | "fee_
 export type ActionResult<T = undefined> =
   | { ok: true; data?: T; message?: string; warning?: string }
   | { ok: false; error: string };
+
+// ---------------------------------------------------------------------
+// Roles, portal and academics
+// ---------------------------------------------------------------------
+export type Role = "admin" | "teacher" | "student";
+export type Attendance = "present" | "absent" | "late" | "excused";
+export type Cancellation = "excluded" | "absent";
+export type SubmissionStatus = "submitted" | "approved" | "needs_revision" | "rejected";
+/** What a student sees for a homework: their submission status, or a state worked out from the due date. */
+export type HomeworkState = SubmissionStatus | "pending" | "overdue";
+export type PeriodType = "week" | "month";
+
+export interface Profile {
+  id: string;
+  role: Role;
+  full_name: string | null;
+  email: string | null;
+  student_id: string | null;
+  is_active: boolean;
+  must_change_password: boolean;
+  password_changed_at: string | null;
+  created_at: string;
+}
+
+/** Profile + data only the auth server knows (for the User Management page). */
+export interface ManagedUser extends Profile {
+  last_sign_in_at: string | null;
+  banned: boolean;
+  student: Pick<Student, "id" | "full_name" | "grade" | "board" | "status"> | null;
+}
+
+/** What a student may see about themselves (no fees, no private notes). */
+export interface StudentSelf {
+  id: string;
+  full_name: string;
+  grade: Grade;
+  board: Board;
+  subjects: string[];
+  timezone: string;
+  gmeet_link: string | null;
+  status: StudentStatus;
+  city_location: string | null;
+  student_email: string | null;
+}
+
+export interface Homework {
+  id: string;
+  title: string;
+  instructions: string | null;
+  subject: string;
+  grade: Grade;
+  board: Board | null;
+  student_ids: string[] | null;
+  due_at: string;
+  max_score: number | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface SubmissionHistoryEntry {
+  attempt: number;
+  submitted_at: string;
+  status: SubmissionStatus;
+  teacher_comment: string | null;
+  score: number | null;
+  reviewed_at: string | null;
+}
+
+export interface HomeworkSubmission {
+  id: string;
+  homework_id: string;
+  student_id: string;
+  file_paths: string[];
+  note: string | null;
+  status: SubmissionStatus;
+  score: number | null;
+  teacher_comment: string | null;
+  attempt: number;
+  history: SubmissionHistoryEntry[];
+  submitted_at: string;
+  reviewed_at: string | null;
+}
+
+export interface Worksheet {
+  id: string;
+  title: string;
+  description: string | null;
+  subject: string;
+  grade: Grade;
+  board: Board | null;
+  file_path: string;
+  file_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  /** Students in the grade + board who must NOT see this worksheet */
+  excluded_student_ids?: string[];
+  created_at: string;
+}
+
+export interface Test {
+  id: string;
+  title: string;
+  subject: string;
+  grade: Grade;
+  board: Board | null;
+  test_date: string;
+  max_marks: number;
+  description: string | null;
+  /** null = everyone in the grade (+ board), for tests made before per-student tests */
+  student_ids?: string[] | null;
+  created_at: string;
+}
+
+export interface TestResult {
+  id: string;
+  test_id: string;
+  student_id: string;
+  marks: number | null;
+  is_absent: boolean;
+  remarks: string | null;
+}
+
+export interface ReportRemarks {
+  summary: string | null;
+  strengths: string | null;
+  improvements: string | null;
+}
+
+export type SignedFile = { path: string; url: string | null; name: string };

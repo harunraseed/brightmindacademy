@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { FeesView } from "@/components/fees/fees-view";
 import { PageHeader } from "@/components/shared/page-header";
 import { APP_TIMEZONE } from "@/lib/constants";
+import { requireAdmin } from "@/lib/auth";
 import { getFeesPageData } from "@/lib/data/queries";
 import { currentMonthStart, isPastMonth, monthLabel, monthOptions, normalizeMonth } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Fee Tracker" };
 
 export default async function FeesPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  await requireAdmin();
   const { month: raw } = await searchParams;
   const month = normalizeMonth(raw) ?? currentMonthStart(APP_TIMEZONE);
   const { fees, activeStudents, stats } = await getFeesPageData(month);

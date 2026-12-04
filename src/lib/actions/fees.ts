@@ -5,7 +5,7 @@ import { z } from "zod";
 import { APP_TIMEZONE } from "@/lib/constants";
 import { currentMonthStart, isPastMonth, normalizeMonth, todayISODate } from "@/lib/dates";
 import { deriveFeeStatus } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
 import type { ActionResult, FeeStatus } from "@/lib/types";
 import { createBillsSchema, paymentSchema, type CreateBillsValues, type PaymentValues } from "@/lib/validation";
 import { friendlyError } from "./errors";
@@ -21,7 +21,7 @@ function revalidateFees() {
 export async function generateMonthlyFees(month: string): Promise<ActionResult<{ created: number }>> {
   const monthStart = normalizeMonth(month);
   if (!monthStart) return { ok: false, error: "Pick a valid month." };
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
   const { data, error } = await supabase.rpc("generate_monthly_fees", { p_month: monthStart, p_tz: APP_TIMEZONE });
   if (error) return { ok: false, error: friendlyError(error, "Could not generate fees.") };
   revalidateFees();
@@ -37,7 +37,7 @@ export async function createFeeBills(values: CreateBillsValues): Promise<ActionR
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the list." };
   const v = parsed.data;
 
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
   const { data, error } = await supabase
     .from("fee_records")
     .upsert(
@@ -65,7 +65,7 @@ export async function createFeeBills(values: CreateBillsValues): Promise<ActionR
 
 export async function markFeePaid(feeId: string, method?: string): Promise<ActionResult> {
   if (!id.safeParse(feeId).success) return { ok: false, error: "Invalid request." };
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
   const { data: fee, error: readError } = await supabase
     .from("fee_records")
     .select("amount_due, payment_method")
@@ -93,7 +93,7 @@ export async function recordPayment(values: PaymentValues): Promise<ActionResult
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   const v = parsed.data;
 
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
   const { data: fee, error: readError } = await supabase
     .from("fee_records")
     .select("billing_month")
@@ -125,7 +125,7 @@ export async function updateFeeStatus(feeId: string, status: FeeStatus): Promise
     return { ok: false, error: "Invalid status." };
   }
   if (status === "paid") return markFeePaid(feeId);
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
   const { error } = await supabase.from("fee_records").update({ status }).eq("id", feeId);
   if (error) return { ok: false, error: friendlyError(error, "Could not update the status.") };
   revalidateFees();
@@ -134,7 +134,7 @@ export async function updateFeeStatus(feeId: string, status: FeeStatus): Promise
 
 export async function deleteFeeRecord(feeId: string): Promise<ActionResult> {
   if (!id.safeParse(feeId).success) return { ok: false, error: "Invalid request." };
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
   const { error } = await supabase.from("fee_records").delete().eq("id", feeId);
   if (error) return { ok: false, error: friendlyError(error, "Could not delete the fee record.") };
   revalidateFees();

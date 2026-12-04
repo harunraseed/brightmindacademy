@@ -4,14 +4,16 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { APP_TIMEZONE, SESSION_GENERATION_DAYS } from "@/lib/constants";
 import { zonedDateTimeToISO } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/auth";
 import type { ActionResult, ClassSession, Schedule, SessionStatus, SessionWithStudent, Student } from "@/lib/types";
 import { isEmailConfigured } from "@/lib/email/mailer";
 import { recipientsFor, sendSessionInvite } from "@/lib/email/invites";
 import {
+  cancelClassSchema,
   extraClassSchema,
   inviteRecipientsSchema,
   meetLinkSchema,
+  type CancelClassValues,
   type ExtraClassValues,
   type InviteRecipients,
 } from "@/lib/validation";
@@ -37,7 +39,7 @@ export async function getSessionsInRange(
     return { ok: false, error: "Date range is too large." };
   }
 
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { data, error } = await supabase
     .from("class_sessions")
     .select(`*, student:students(${STUDENT_FIELDS})`)
@@ -61,18 +63,106 @@ export async function updateSessionStatus(sessionId: string, status: SessionStat
   if (!id.safeParse(sessionId).success || !statusSchema.safeParse(status).success) {
     return { ok: false, error: "Invalid request." };
   }
-  const supabase = await createClient();
-  const { error } = await supabase.from("class_sessions").update({ status }).eq("id", sessionId);
+  // Cancelling needs a choice (counted or not), so it goes through cancelSession().
+  if (status === "cancelled") return cancelSession({ session_id: sessionId, cancellation: "excluded", reason: "" });
+
+  const { supabase } = await requireStaff();
+  const { data: current, error: readError } = await supabase
+    .from("class_sessions")
+    .select("status, cancellation, attendance")
+    .eq("id", sessionId)
+    .single();
+  if (readError) return { ok: false, error: friendlyError(readError, "Could not find this class.") };
+
+  const update: Record<string, unknown> = { status };
+  if (current.status === "cancelled") {
+    // Un-cancelling: forget the cancellation and the "absent" it may have added.
+    update.cancellation = null;
+    update.cancel_reason = null;
+    if (current.cancellation === "absent" && current.attendance === "absent") {
+      update.attendance = null;
+      update.attendance_marked_at = null;
+    }
+  }
+  const { error } = await supabase.from("class_sessions").update(update).eq("id", sessionId);
   if (error) return { ok: false, error: friendlyError(error, "Could not update the class status.") };
   revalidateSchedule();
   return { ok: true };
+}
+
+/**
+ * Cancels a class.
+ * - "excluded": the teacher cancelled it. It is left out of attendance and reports
+ *   (add a compensation class to make up for it).
+ * - "absent": the student missed it. It counts as an absent class in reports.
+ */
+export async function cancelSession(values: CancelClassValues): Promise<ActionResult> {
+  const parsed = cancelClassSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request." };
+  const v = parsed.data;
+  const { supabase } = await requireStaff();
+  const now = new Date().toISOString();
+  const update: Record<string, unknown> = {
+    status: "cancelled",
+    cancellation: v.cancellation,
+    cancel_reason: v.reason || null,
+  };
+  if (v.cancellation === "absent") {
+    update.attendance = "absent";
+    update.attendance_marked_at = now;
+  } else {
+    update.attendance = null;
+    update.attendance_marked_at = null;
+  }
+  const { error } = await supabase.from("class_sessions").update(update).eq("id", v.session_id);
+  if (error) return { ok: false, error: friendlyError(error, "Could not cancel the class.") };
+  revalidateSchedule();
+  revalidatePath("/attendance");
+  revalidatePath("/reports");
+  return {
+    ok: true,
+    message: v.cancellation === "absent" ? "Class cancelled. It counts as absent in reports." : "Class cancelled. It is not counted in reports.",
+  };
+}
+
+export type CompensationCandidate = { id: string; start_datetime: string; end_datetime: string; subject: string | null; cancel_reason: string | null };
+
+/** Cancelled (not counted) classes of a student from the last 90 days that have no compensation class yet. */
+export async function getCompensationCandidates(studentId: string): Promise<ActionResult<CompensationCandidate[]>> {
+  if (!id.safeParse(studentId).success) return { ok: false, error: "Invalid request." };
+  const { supabase } = await requireStaff();
+  const since = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString();
+  const [cancelled, taken] = await Promise.all([
+    supabase
+      .from("class_sessions")
+      .select("id, start_datetime, end_datetime, subject, cancel_reason, cancellation")
+      .eq("student_id", studentId)
+      .eq("status", "cancelled")
+      .gte("start_datetime", since)
+      .order("start_datetime", { ascending: false }),
+    supabase.from("class_sessions").select("compensates_session_id").eq("student_id", studentId).not("compensates_session_id", "is", null),
+  ]);
+  if (cancelled.error) return { ok: false, error: friendlyError(cancelled.error, "Could not load cancelled classes.") };
+  const used = new Set((taken.data ?? []).map((r) => r.compensates_session_id as string));
+  return {
+    ok: true,
+    data: (cancelled.data ?? [])
+      .filter((c) => c.cancellation !== "absent" && !used.has(c.id as string))
+      .map((c) => ({
+        id: c.id as string,
+        start_datetime: c.start_datetime as string,
+        end_datetime: c.end_datetime as string,
+        subject: c.subject as string | null,
+        cancel_reason: c.cancel_reason as string | null,
+      })),
+  };
 }
 
 export async function updateSessionTopic(sessionId: string, topic: string): Promise<ActionResult> {
   const parsed = z.string().max(4000, "Notes are too long (max 4000 characters).").safeParse(topic);
   if (!id.safeParse(sessionId).success) return { ok: false, error: "Invalid request." };
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { error } = await supabase
     .from("class_sessions")
     .update({ topic_covered: parsed.data.trim() || null })
@@ -94,7 +184,7 @@ export async function rescheduleSession(
   }
   if (end <= start) return { ok: false, error: "The class must end after it starts." };
 
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { data: current, error: readError } = await supabase
     .from("class_sessions")
     .select("status")
@@ -117,7 +207,7 @@ export async function createExtraClass(values: ExtraClassValues): Promise<Action
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   const v = parsed.data;
 
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { data: student, error: studentError } = await supabase
     .from("students")
     .select("full_name, gmeet_link")
@@ -125,27 +215,44 @@ export async function createExtraClass(values: ExtraClassValues): Promise<Action
     .single();
   if (studentError) return { ok: false, error: friendlyError(studentError, "Could not find this student.") };
 
+  let compensates: string | null = null;
+  if (v.kind === "compensation") {
+    if (!v.compensates_session_id) return { ok: false, error: "Choose the cancelled class this one makes up for." };
+    const { data: original } = await supabase
+      .from("class_sessions")
+      .select("id, student_id, status")
+      .eq("id", v.compensates_session_id)
+      .maybeSingle();
+    if (!original || original.student_id !== v.student_id || original.status !== "cancelled") {
+      return { ok: false, error: "The class to make up for must be a cancelled class of the same student." };
+    }
+    compensates = original.id as string;
+  }
+
   const startISO = zonedDateTimeToISO(v.date, v.start_time, APP_TIMEZONE);
   const endISO = new Date(new Date(startISO).getTime() + v.duration_minutes * 60_000).toISOString();
+  const label = v.kind === "compensation" ? "Compensation" : "Extra";
 
   const { error } = await supabase.from("class_sessions").insert({
     student_id: v.student_id,
-    title: v.title?.trim() || `${v.subject} (Extra) - ${student.full_name}`,
+    title: v.title?.trim() || `${v.subject} (${label}) - ${student.full_name}`,
     subject: v.subject,
     start_datetime: startISO,
     end_datetime: endISO,
     gmeet_link: student.gmeet_link,
     status: "scheduled",
     is_extra: true,
+    compensates_session_id: compensates,
   });
   if (error) return { ok: false, error: friendlyError(error, "Could not add the class.") };
   revalidateSchedule();
-  return { ok: true };
+  revalidatePath("/attendance");
+  return { ok: true, message: v.kind === "compensation" ? "Compensation class added" : "Extra class added" };
 }
 
 export async function deleteSession(sessionId: string): Promise<ActionResult> {
   if (!id.safeParse(sessionId).success) return { ok: false, error: "Invalid request." };
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { error } = await supabase.from("class_sessions").delete().eq("id", sessionId);
   if (error) return { ok: false, error: friendlyError(error, "Could not delete the class.") };
   revalidateSchedule();
@@ -154,7 +261,7 @@ export async function deleteSession(sessionId: string): Promise<ActionResult> {
 
 /** Tops up the next 4 weeks of classes for every active student. Safe to run any time. */
 export async function refillUpcomingSessions(): Promise<ActionResult<{ created: number }>> {
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { data, error } = await supabase.rpc("generate_upcoming_sessions", {
     p_student_id: null,
     p_days: SESSION_GENERATION_DAYS,
@@ -178,7 +285,7 @@ export async function updateSessionMeetLink(
   const parsed = meetLinkSchema.safeParse(link);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
 
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { data: session, error: readError } = await supabase
     .from("class_sessions")
     .select("student_id")
@@ -217,7 +324,7 @@ export async function emailClassInvite(sessionId: string, recipients: InviteReci
     return { ok: false, error: "Email is not set up yet. Add the SMTP settings from the README, or use 'Open in email app'." };
   }
 
-  const supabase = await createClient();
+  const { supabase } = await requireStaff();
   const { data, error } = await supabase
     .from("class_sessions")
     .select("*, student:students(*), schedule:schedules(*)")

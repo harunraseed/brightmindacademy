@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { LOGO_PNG_BASE64 } from "@/lib/brand/logo-data";
 import { APP_NAME } from "@/lib/constants";
 
 /**
@@ -34,6 +35,7 @@ export async function sendMail(opts: {
   html: string;
   text: string;
   ics?: { method: "REQUEST" | "CANCEL"; content: string };
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }) {
   if (!isEmailConfigured()) throw new Error("EMAIL_NOT_CONFIGURED");
   const from = organizer();
@@ -47,5 +49,12 @@ export async function sendMail(opts: {
     icalEvent: opts.ics
       ? { method: opts.ics.method, filename: opts.ics.method === "CANCEL" ? "cancel.ics" : "invite.ics", content: opts.ics.content }
       : undefined,
+    attachments: [
+      ...(opts.attachments ?? []),
+      // Branded emails show the logo inline (see email/templates.ts).
+      ...(opts.html.includes("cid:bm-logo")
+        ? [{ filename: "logo.png", content: Buffer.from(LOGO_PNG_BASE64, "base64"), contentType: "image/png", cid: "bm-logo" }]
+        : []),
+    ],
   });
 }

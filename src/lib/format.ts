@@ -124,3 +124,58 @@ export function buildClassMessage(opts: {
     `See you in class!`,
   ].join("\n");
 }
+
+export function formatBytes(bytes: number | null | undefined): string {
+  const n = Number(bytes ?? 0);
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** 42.5 -> "42.5", 40 -> "40" */
+export function formatMarks(n: number | null | undefined): string {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return "-";
+  const v = Number(n);
+  return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(/\.0$/, "");
+}
+
+export function percent(part: number, whole: number): number | null {
+  if (!whole) return null;
+  return Math.round((part / whole) * 1000) / 10;
+}
+
+/** Safe file name for storage: letters, digits, dot, dash, underscore. */
+export function safeFileName(name: string): string {
+  const baseName = name.split(/[\\/]/).pop() ?? "";
+  const dot = baseName.lastIndexOf(".");
+  const rawExt = dot > 0 ? baseName.slice(dot + 1) : "";
+  const ext = /^[A-Za-z0-9]{1,8}$/.test(rawExt) ? rawExt.toLowerCase() : "";
+  const base =
+    (ext ? baseName.slice(0, dot) : baseName)
+      .normalize("NFKD")
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "file";
+  return ext ? `${base}.${ext}` : base;
+}
+
+export function buildReportShareMessage(opts: {
+  studentName: string;
+  periodLabel: string;
+  periodType: "week" | "month";
+  link: string;
+  academyName?: string;
+}): string {
+  const academy = opts.academyName ?? "BrightMind Academy";
+  return [
+    `Hello! 🙏`,
+    ``,
+    `Here is the ${opts.periodType === "week" ? "weekly" : "monthly"} progress report of *${opts.studentName}* for *${opts.periodLabel}* from *${academy}*.`,
+    ``,
+    `📄 Download the report (PDF): ${opts.link}`,
+    `(The link works for 7 days.)`,
+    ``,
+    `Thank you!`,
+    `- ${academy}`,
+  ].join("\n");
+}

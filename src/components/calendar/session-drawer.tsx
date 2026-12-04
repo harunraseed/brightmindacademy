@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { AttendanceButtons } from "@/components/attendance/attendance-buttons";
 import { GradeBadge } from "@/components/shared/badges";
 import { StudentAvatar } from "@/components/shared/student-avatar";
 import { deleteSession, updateSessionStatus, updateSessionTopic } from "@/lib/actions/sessions";
@@ -34,6 +35,7 @@ import { APP_TIMEZONE, SESSION_STATUSES, SESSION_STATUS_STYLES } from "@/lib/con
 import { formatDateInTz, formatTimeInTz } from "@/lib/dates";
 import type { SessionStatus, SessionWithStudent } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CancelClassDialog } from "./cancel-class-dialog";
 import { MeetLinkPanel } from "./meet-link-panel";
 import { ShareClassPanel } from "./share-class-panel";
 
@@ -50,18 +52,27 @@ export function SessionDrawer({
   onOpenChange,
   onChanged,
   emailEnabled,
+  onAddCompensation,
 }: {
   emailEnabled: boolean;
   session: SessionWithStudent | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChanged: (patch?: Partial<SessionWithStudent>) => void;
+  onAddCompensation?: (session: SessionWithStudent) => void;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {session && (
         <SheetContent aria-describedby={undefined}>
-          <DrawerBody key={session.id} session={session} onOpenChange={onOpenChange} onChanged={onChanged} emailEnabled={emailEnabled} />
+          <DrawerBody
+            key={session.id}
+            session={session}
+            onOpenChange={onOpenChange}
+            onChanged={onChanged}
+            emailEnabled={emailEnabled}
+            onAddCompensation={onAddCompensation}
+          />
         </SheetContent>
       )}
     </Sheet>
@@ -73,8 +84,10 @@ function DrawerBody({
   onOpenChange,
   onChanged,
   emailEnabled,
+  onAddCompensation,
 }: {
   emailEnabled: boolean;
+  onAddCompensation?: (session: SessionWithStudent) => void;
   session: SessionWithStudent;
   onOpenChange: (open: boolean) => void;
   onChanged: (patch?: Partial<SessionWithStudent>) => void;
@@ -84,6 +97,9 @@ function DrawerBody({
   const [savingStatus, startStatus] = useTransition();
   const [savingTopic, startTopic] = useTransition();
   const [deleting, startDelete] = useTransition();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancellation, setCancellation] = useState(session.cancellation ?? null);
+  const [cancelReason, setCancelReason] = useState(session.cancel_reason ?? null);
 
   const student = session.student;
   const [meetLink, setMeetLink] = useState<string | null>(session.gmeet_link || student?.gmeet_link || null);
@@ -91,6 +107,7 @@ function DrawerBody({
   const showStudentTime = student && student.timezone && student.timezone !== APP_TIMEZONE;
 
   function changeStatus(next: SessionStatus) {
+    if (next === "cancelled") return setCancelOpen(true);
     if (next === status) return;
     const previous = status;
     setStatus(next);
@@ -98,7 +115,11 @@ function DrawerBody({
       const res = await updateSessionStatus(session.id, next);
       if (res.ok) {
         toast.success(`Marked as ${SESSION_STATUS_STYLES[next].label.toLowerCase()}`);
-        onChanged({ status: next });
+        if (previous === "cancelled") {
+          setCancellation(null);
+          setCancelReason(null);
+        }
+        onChanged({ status: next, ...(previous === "cancelled" ? { cancellation: null, cancel_reason: null } : {}) });
       } else {
         setStatus(previous);
         toast.error(res.error);
@@ -136,7 +157,7 @@ function DrawerBody({
               <SheetTitle className="truncate">{student?.full_name ?? "Class"}</SheetTitle>
               <SheetDescription className="truncate">
                 {session.subject ?? session.title}
-                {session.is_extra && " · Extra class"}
+                {session.compensates_session_id ? " · Compensation class" : session.is_extra ? " · Extra class" : ""}
               </SheetDescription>
             </div>
           </div>
@@ -199,6 +220,40 @@ function DrawerBody({
                 </button>
               ))}
             </div>
+          </div>
+
+          {status === "cancelled" && (
+            <div className={cn("space-y-2 rounded-xl border p-3 text-sm", cancellation === "absent" ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50")}>
+              <p className="font-medium text-slate-900">
+                {cancellation === "absent" ? "Cancelled · counted as absent" : "Cancelled · not counted in reports"}
+              </p>
+              {cancelReason && <p className="text-slate-600">Reason: {cancelReason}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setCancelOpen(true)}>
+                  Change
+                </Button>
+                {cancellation !== "absent" && onAddCompensation && (
+                  <Button size="sm" variant="brand" onClick={() => onAddCompensation(session)}>
+                    Add compensation class
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Attendance */}
+          <div className="space-y-2">
+            <Label>Attendance</Label>
+            <AttendanceButtons
+              sessionId={session.id}
+              value={session.attendance ?? null}
+              disabled={status === "cancelled"}
+              onChange={(v) => {
+                const completes = (v === "present" || v === "late") && (status === "scheduled" || status === "rescheduled");
+                if (completes) setStatus("completed");
+                onChanged({ attendance: v, ...(completes ? { status: "completed" as const } : {}) });
+              }}
+            />
           </div>
 
           {/* Topic covered */}
@@ -298,6 +353,19 @@ function DrawerBody({
             </AlertDialogContent>
           </AlertDialog>
         </div>
+      <CancelClassDialog
+        session={{ ...session, cancellation, cancel_reason: cancelReason }}
+        studentName={student?.full_name ?? "Student"}
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        onAddCompensation={onAddCompensation ? () => onAddCompensation(session) : undefined}
+        onCancelled={(patch) => {
+          setStatus("cancelled");
+          setCancellation(patch.cancellation);
+          setCancelReason(patch.cancel_reason);
+          onChanged(patch);
+        }}
+      />
     </>
   );
 }

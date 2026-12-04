@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
+import { navFor, type NavVariant } from "./nav-items";
 import { SignOutButton } from "./sign-out-button";
 
 export function useIsActive() {
   const pathname = usePathname();
-  return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // "/student" must not light up for "/student/homework".
+  return (href: string) => pathname === href || (href !== "/student" && pathname.startsWith(`${href}/`));
 }
 
 /**
@@ -17,18 +18,19 @@ export function useIsActive() {
  * Tablet (md - lg): slim icon rail.
  * Phone: hidden (bottom nav + top bar take over).
  */
-export function AppSidebar({ email }: { email: string }) {
+export function AppSidebar({ variant, name, email }: { variant: NavVariant; name: string; email: string }) {
   const isActive = useIsActive();
+  const items = navFor(variant);
 
   return (
     <aside className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar md:flex md:w-[76px] lg:w-64">
       <div className="flex h-16 items-center px-4 lg:px-5">
-        <Logo className="hidden lg:flex" />
+        <Logo className="hidden lg:flex" subtitle={variant === "student" ? "Student portal" : "Academy"} />
         <Logo compact className="mx-auto lg:hidden" />
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 px-3 py-4" aria-label="Main">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4" aria-label="Main">
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (
             <Link
@@ -51,8 +53,13 @@ export function AppSidebar({ email }: { email: string }) {
 
       <div className="space-y-2 border-t p-3">
         <div className="hidden rounded-lg bg-slate-50 px-3 py-2.5 lg:block">
-          <p className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">Signed in as</p>
-          <p className="truncate text-sm font-medium text-slate-800" title={email}>
+          <p className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">
+            {variant === "student" ? "Student" : variant === "admin" ? "Admin" : "Teacher"}
+          </p>
+          <p className="truncate text-sm font-medium text-slate-800" title={name}>
+            {name}
+          </p>
+          <p className="truncate text-xs text-slate-500" title={email}>
             {email}
           </p>
         </div>

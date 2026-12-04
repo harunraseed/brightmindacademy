@@ -1,27 +1,42 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-export function LogoMark({ className }: { className?: string }) {
+/** The round BrightMind Academy crest. */
+export function LogoMark({ className, priority }: { className?: string; priority?: boolean }) {
   return (
-    <svg viewBox="0 0 40 40" className={cn("size-9", className)} aria-hidden="true">
-      <rect width="40" height="40" rx="11" fill="#1e1b4b" />
-      <path
-        d="M20 9.5c-4.7 0-8.5 3.6-8.5 8.1 0 2.8 1.5 5.1 3.6 6.6.6.4.9 1 .9 1.7V28h8v-2.1c0-.7.3-1.3.9-1.7 2.1-1.5 3.6-3.8 3.6-6.6 0-4.5-3.8-8.1-8.5-8.1Z"
-        fill="#f59e0b"
+    <span className={cn("relative inline-block size-9 shrink-0 overflow-hidden rounded-full bg-white", className)}>
+      <Image
+        src="/brand/logo-192.png"
+        alt="BrightMind Academy"
+        fill
+        sizes="(max-width: 768px) 96px, 128px"
+        priority={priority}
+        className="object-contain"
       />
-      <path d="M16.5 31h7" stroke="#f59e0b" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M17.5 18.5 20 21l2.5-2.5" stroke="#1e1b4b" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </span>
   );
 }
 
-export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function Logo({
+  className,
+  compact = false,
+  inverted = false,
+  subtitle = "Academy",
+}: {
+  className?: string;
+  compact?: boolean;
+  inverted?: boolean;
+  subtitle?: string;
+}) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark />
+      <LogoMark className={compact ? "size-10" : undefined} />
       {!compact && (
         <div className="leading-tight">
-          <p className="text-[15px] font-semibold tracking-tight text-slate-900">BrightMind</p>
-          <p className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">Academy</p>
+          <p className={cn("text-[15px] font-semibold tracking-tight", inverted ? "text-white" : "text-slate-900")}>BrightMind</p>
+          <p className={cn("text-[11px] font-medium tracking-wide uppercase", inverted ? "text-blue-200" : "text-slate-500")}>
+            {subtitle}
+          </p>
         </div>
       )}
     </div>

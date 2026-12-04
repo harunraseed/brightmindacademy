@@ -11,7 +11,7 @@ function weekdayCounts(month: string): number[] {
   return counts;
 }
 import { friendlyError } from "@/lib/actions/errors";
-import { requireUser } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/auth";
 import type {
   BillableStudent,
   FeeRecord,
@@ -37,7 +37,7 @@ function normalizeFee<T extends FeeRecord>(f: T): T {
   return { ...f, amount_due: num(f.amount_due), amount_paid: num(f.amount_paid) };
 }
 
-type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
+type Supabase = Awaited<ReturnType<typeof requireStaff>>["supabase"];
 
 /** Planned (not cancelled) and conducted (completed) classes per student for one month. */
 async function getMonthClassStats(supabase: Supabase, month: string): Promise<Map<string, MonthClassStats>> {
@@ -62,7 +62,7 @@ async function getMonthClassStats(supabase: Supabase, month: string): Promise<Ma
 const EMPTY_STATS: MonthClassStats = { planned: 0, conducted: 0, cancelled: 0 };
 
 export async function getDashboardData() {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireStaff();
   const { start, end } = todayRange(APP_TIMEZONE);
   const month = currentMonthStart(APP_TIMEZONE);
 
@@ -111,7 +111,7 @@ export async function getDashboardData() {
 }
 
 export async function getStudentsPageData(): Promise<StudentWithRelations[]> {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireStaff();
   const month = currentMonthStart(APP_TIMEZONE);
 
   const [studentsRes, feesRes, stats] = await Promise.all([
@@ -140,7 +140,7 @@ export async function getStudentsPageData(): Promise<StudentWithRelations[]> {
 }
 
 export async function getFeesPageData(month: string) {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireStaff();
   const [feesRes, activeRes, statsMap] = await Promise.all([
     supabase
       .from("fee_records")
@@ -183,7 +183,7 @@ export async function getFeesPageData(month: string) {
 }
 
 export async function getActiveStudentsLite(): Promise<StudentLite[]> {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireStaff();
   const { data, error } = await supabase
     .from("students")
     .select(STUDENT_LITE)

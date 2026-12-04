@@ -76,7 +76,7 @@ function renderEvent(arg: EventContentArg) {
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden leading-tight">
       <span className="bm-event-title truncate text-xs font-semibold">{arg.event.title}</span>
-      <span className="truncate text-[11px] opacity-80">{s.subject ?? ""}{s.is_extra ? " · Extra" : ""}</span>
+      <span className="truncate text-[11px] opacity-80">{s.subject ?? ""}{s.compensates_session_id ? " · Compensation" : s.is_extra ? " · Extra" : ""}</span>
       <span className="truncate text-[11px] opacity-70 tabular-nums">{arg.timeText}</span>
     </div>
   );
@@ -254,7 +254,7 @@ export function ClassCalendar({ students, emailEnabled }: { students: StudentLit
           <Button size="sm" variant="brand" onClick={openAdd}>
             <Plus />
             <span className="sm:hidden">Extra</span>
-            <span className="hidden sm:inline">Add Extra Class</span>
+            <span className="hidden sm:inline">Add class</span>
           </Button>
         </div>
       </div>
@@ -336,6 +336,17 @@ export function ClassCalendar({ students, emailEnabled }: { students: StudentLit
         onChanged={(patch) => {
           if (patch && selected) setSelected({ ...selected, ...patch });
           refetch();
+        }}
+        onAddCompensation={(s) => {
+          setPrefill({
+            kind: "compensation",
+            compensates_session_id: s.id,
+            student_id: s.student_id,
+            subject: s.subject ?? undefined,
+            duration_minutes: Math.round((new Date(s.end_datetime).getTime() - new Date(s.start_datetime).getTime()) / 60000),
+          });
+          setDrawerOpen(false);
+          setAddOpen(true);
         }}
       />
       <AddExtraClassDialog

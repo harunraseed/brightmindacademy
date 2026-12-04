@@ -6,14 +6,14 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "BrightMind Academy", template: "%s · BrightMind Academy" },
-  description: "Classes, students and fees for BrightMind Academy online tuition.",
+  description: "Learning portal for BrightMind Academy: classes, homework, worksheets, results and reports.",
   robots: { index: false, follow: false },
   applicationName: "BrightMind Academy",
   appleWebApp: { capable: true, title: "BrightMind", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e1b4b",
+  themeColor: "#0b2e6f",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

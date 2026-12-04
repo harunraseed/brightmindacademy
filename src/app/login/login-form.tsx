@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import Link from "next/link";
+import { useActionState } from "react";
+import { Loader2, Mail } from "lucide-react";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +11,6 @@ import { signIn, type LoginState } from "./actions";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState<LoginState, FormData>(signIn, {});
-  const [show, setShow] = useState(false);
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
@@ -22,7 +23,7 @@ export function LoginForm({ next }: { next?: string }) {
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             inputMode="email"
             required
             defaultValue={state.email}
@@ -33,28 +34,13 @@ export function LoginForm({ next }: { next?: string }) {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="password">Password</Label>
-        <div className="relative">
-          <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            id="password"
-            name="password"
-            type={show ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            placeholder="••••••••"
-            className="h-11 pr-11 pl-9 sm:h-11"
-            aria-invalid={!!state.error}
-          />
-          <button
-            type="button"
-            onClick={() => setShow((s) => !s)}
-            className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-400 hover:text-slate-700"
-            aria-label={show ? "Hide password" : "Show password"}
-          >
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="password">Password</Label>
+          <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+            Forgot password?
+          </Link>
         </div>
+        <PasswordInput id="password" name="password" invalid={!!state.error} />
       </div>
 
       {state.error && (

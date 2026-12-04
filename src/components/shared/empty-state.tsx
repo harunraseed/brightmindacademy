@@ -51,7 +51,7 @@ function EmptyIllustration({ name, className }: { name: Illustration; className?
               <rect key={`${c}-${r}`} x={46 + c * 18} y={52 + r * 15} width="12" height="9" rx="3" fill={c === 2 && r === 1 ? "#f59e0b" : "#eef2ff"} />
             )),
           )}
-          <circle cx="122" cy="88" r="14" fill="#1e1b4b" />
+          <circle cx="122" cy="88" r="14" fill="#0b2e6f" />
           <path d="M122 81v7l5 3" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
@@ -65,7 +65,7 @@ function EmptyIllustration({ name, className }: { name: Illustration; className?
           <path d="M80 96c0-14 10.7-24 24-24s24 10 24 24" fill="#ede9fe" />
           <circle cx="80" cy="40" r="17" fill="#d1fae5" stroke="#fff" strokeWidth="3" />
           <path d="M50 100c0-17 13.4-29 30-29s30 12 30 29" fill="#d1fae5" stroke="#fff" strokeWidth="3" />
-          <path d="M66 26 80 19l14 7-14 7-14-7Z" fill="#1e1b4b" />
+          <path d="M66 26 80 19l14 7-14 7-14-7Z" fill="#0b2e6f" />
           <path d="M94 26v8" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
@@ -79,7 +79,7 @@ function EmptyIllustration({ name, className }: { name: Illustration; className?
           <rect x="52" y="57" width="40" height="5" rx="2.5" fill="#eef2ff" />
           <rect x="52" y="68" width="46" height="5" rx="2.5" fill="#eef2ff" />
           <circle cx="112" cy="80" r="20" fill="#f59e0b" />
-          <path d="M104 72h16M104 78h16M108 72c8 0 8 12 0 12l10 8" stroke="#1e1b4b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M104 72h16M104 78h16M108 72c8 0 8 12 0 12l10 8" stroke="#0b2e6f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case "relax":
@@ -98,7 +98,7 @@ function EmptyIllustration({ name, className }: { name: Illustration; className?
         <svg {...common}>
           <ellipse cx="80" cy="108" rx="48" ry="6" fill="#eef2ff" />
           <circle cx="72" cy="54" r="28" fill="#fff" stroke="#c7d2fe" strokeWidth="4" />
-          <path d="m93 75 20 20" stroke="#1e1b4b" strokeWidth="8" strokeLinecap="round" />
+          <path d="m93 75 20 20" stroke="#0b2e6f" strokeWidth="8" strokeLinecap="round" />
           <path d="M62 50h20M62 60h12" stroke="#e0e7ff" strokeWidth="4" strokeLinecap="round" />
         </svg>
       );

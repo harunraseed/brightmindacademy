@@ -41,7 +41,7 @@
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
-  --primary: #1e1b4b;
+  --primary: #0b2e6f;
   --primary-foreground: #ffffff;
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
@@ -52,9 +52,9 @@
   --destructive: #dc2626;
   --border: #e5e7eb;
   --input: #e2e8f0;
-  --ring: #6366f1;
-  --brand: #f59e0b;
-  --brand-foreground: #1e1b4b;
+  --ring: #2563eb;
+  --brand: #e0a11b;
+  --brand-foreground: #0b2e6f;
   --sidebar: #ffffff;
 
   /* Grade colours (used by badges + calendar) */
@@ -83,6 +83,14 @@
   }
 }
 
+/* Brand surface used on sign-in pages and the student portal header */
+.bm-brand-surface {
+  background:
+    radial-gradient(1200px 500px at 110% -10%, rgba(224, 161, 27, 0.22), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(56, 132, 230, 0.35), transparent 60%),
+    linear-gradient(160deg, #0b2e6f 0%, #0a2558 100%);
+}
+
 /* Safe-area padding for the mobile bottom navigation */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
@@ -95,10 +103,10 @@
   --fc-border-color: var(--border);
   --fc-page-bg-color: var(--card);
   --fc-neutral-bg-color: var(--muted);
-  --fc-today-bg-color: #eef2ff;
+  --fc-today-bg-color: #eff6ff;
   --fc-now-indicator-color: #ef4444;
   --fc-event-border-color: transparent;
-  --fc-highlight-color: rgba(99, 102, 241, 0.12);
+  --fc-highlight-color: rgba(37, 99, 235, 0.12);
   --fc-list-event-hover-bg-color: var(--muted);
   font-size: 0.8125rem;
 }

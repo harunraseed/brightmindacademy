@@ -13,7 +13,7 @@ export default async function CalendarPage() {
       <div className="hidden sm:block">
         <PageHeader
           title="Class calendar"
-          description="Tap a class for details. Drag to reschedule, or select an empty slot to add an extra class."
+          description="Tap a class for details. Drag to reschedule, or select an empty slot to add an extra or compensation class."
         />
       </div>
       <ClassCalendar students={students} emailEnabled={isEmailConfigured()} />
